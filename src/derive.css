@@ -95,3 +95,20 @@ button.dv-opt:hover{border-color:var(--da)}.dv-on{font-size:13.5px;font-weight:6
 .dv:not(.dv-has){display:flex;flex-direction:column}.dv:not(.dv-has)>*{order:5}.dv:not(.dv-has)>.dv-head{order:0}.dv:not(.dv-has)>.dv-guide{order:1}.dv:not(.dv-has)>.dv-start{order:2}.dv:not(.dv-has)>.dv-drawer{order:3}
 .dv:not(.dv-has) .dv-drawer::before{content:"Or open something to work on";font-size:13px;color:var(--dm)}
 .dv:not(.dv-has) .dv-prev:empty{display:none}
+
+/* export format switch */
+.dv-fmt{display:inline-flex;margin:4px 0 8px;border:1px solid var(--dl);border-radius:8px;overflow:hidden}.dv-fmt button{border:0!important;border-radius:0!important;background:transparent;padding:6px 14px;font-size:13.5px;color:var(--dm)}.dv-fmt button[aria-pressed=true]{background:var(--da)!important;color:var(--dai)!important}.dv-fnote{font-size:13.5px;color:var(--dm);margin:0 0 8px;max-width:70ch}
+
+/* parts: a piece worked out as its own derivation, and the map of how the pieces connect */
+.dv-sub{border:1px solid var(--dl);border-left:4px solid var(--da);border-radius:8px;padding:10px 14px;margin:10px 0;background:var(--dp)}.dv-sub p{margin:0 0 6px;font-size:14px}
+.dv-subm{overflow-x:auto;padding:4px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.dv-subw{font-size:13px;color:var(--dm)}
+.dv-subb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.dv-subb span{font-size:13px;color:var(--dm)}
+.dv-subl{font-size:12.5px!important;padding:1px 8px!important}
+.dv-mapg{position:relative;display:flex;flex-direction:column;gap:46px;align-items:center;padding:8px 4px 16px;overflow-x:auto}
+.dv-maps{position:absolute;left:0;top:0;pointer-events:none}.dv-maps path.e{fill:none;stroke:var(--dm);stroke-width:1.5}.dv-maps marker path{fill:var(--dm)}
+.dv-mrow{display:flex;gap:18px;justify-content:center;align-items:flex-start;position:relative}
+.dv-node{display:flex!important;flex-direction:column;gap:3px;align-items:center;max-width:300px;min-width:150px;padding:10px 12px!important;border:1px solid var(--dl)!important;border-radius:10px!important;background:var(--dc)!important;text-align:center;font-size:13px;cursor:pointer;white-space:normal}
+.dv-node.cur{border-color:var(--da)!important;box-shadow:0 0 0 2px var(--da)}.dv-node:hover{border-color:var(--da)!important}
+.dv-nn{font-weight:600;font-size:13px;color:inherit}.dv-nm{max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;font-size:14px}.dv-nm::-webkit-scrollbar{display:none}.dv-na{color:var(--dm);font-size:12px}
+.dv-nc{font-size:12px;color:var(--dm)}.dv-node.yes .dv-nc{color:var(--da)}.dv-node.no .dv-nc{color:var(--db);font-weight:600}.dv-nu{font-size:12px;color:var(--dm);font-style:italic}
+@media(max-width:600px){.dv-mrow{gap:10px}.dv-node{min-width:120px;max-width:220px}}

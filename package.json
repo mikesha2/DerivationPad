@@ -1,12 +1,12 @@
 {
   "name": "derivation-pad",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A drag-and-drop algebra system for deriving results by hand, one named rule at a time, with a LaTeX write-up of every step and its conditions.",
   "main": "index.js",
   "files": ["index.js", "index.html", "src", "bin", "vendor", "PROBLEMS.md"],
   "bin": { "verify-problem": "bin/verify-problem.js" },
   "scripts": {
-    "test": "node test/rules.js && node test/matrices.js && node test/derivations.js && node test/latex.js && node test/soundness.js"
+    "test": "node test/rules.js && node test/matrices.js && node test/derivations.js && node test/latex.js && node test/soundness.js && node test/lean.js"
   },
   "keywords": ["algebra", "derivation", "latex", "katex", "physics", "mathematics", "education"],
   "license": "MIT"

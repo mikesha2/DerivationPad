@@ -111,6 +111,31 @@ The JavaScript that performs the drags is not formally verified. It is tested ag
 mathematics: `test/soundness.js` asks the engine for every drag it offers on 42 lines and checks each
 result numerically (3,015 drags, none wrong). Details and limits are in the soundness document.
 
+## Export a derivation as a Lean 4 theorem
+
+The Export tab gives the derivation as LaTeX or as a theorem for Lean 4 with Mathlib
+(`ALG.toLean(pad)` in the engine, `src/alg-lean.js`). A chain of expressions becomes
+`theorem … : first = last` proved by a `calc` with one line per step; a chain of equations becomes
+`theorem … (h0 : first equation) : last equation` with one `have` per step. Symbols are real numbers,
+"positive" is a hypothesis, definitions are hypotheses, and every factor in a denominator gets a
+hypothesis that it is not zero.
+
+The export is a statement with a proof attempt, and only Lean decides whether it holds. Steps that use
+a calculus rule are left as `sorry`, because they need differentiability or integrability assumptions
+the pad does not track. Index notation, operators, matrices, sums, limits and complex numbers are not
+exported yet and are refused by name. To have Lean check the test derivations (18 accepted, and two
+deliberately wrong ones that it must reject):
+
+```
+LEAN_PROJECT=/path/to/a/lean/project/with/mathlib node test/lean.js
+```
+
+## Work on a part
+
+Select a piece of a line and press "Work on this part": it opens as its own derivation, and "Put the
+result back" replaces the piece in the line it came from as one step, carrying the part's conditions.
+The Parts tab draws the derivations as a graph, each with its start, result and a numerical check.
+
 ## Tests
 
 ```

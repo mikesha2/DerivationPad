@@ -4,5 +4,5 @@
    const e = ALG.parse('a*b + a*c', C);
    ALG.options(e, [], {C, eqs: []})   -> the rules that apply, each with its result
    ALG.tex(e, C, true)                -> LaTeX */
-for (const f of ['core', 'rules', 'matrix', 'check', 'latex']) require('./src/alg-' + f + '.js');
+for (const f of ['core', 'rules', 'matrix', 'check', 'latex', 'lean']) require('./src/alg-' + f + '.js');
 module.exports = globalThis.ALG;
