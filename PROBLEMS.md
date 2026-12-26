@@ -42,3 +42,5 @@ To make a set available in the pad, put next to `src/derive.js` a folder `proble
 
 and load `problems/index.js` before `derive.js`. "Volume" and "section" are just two levels of
 grouping. `pad.openProblem(volume, section, k)` opens the k-th problem of a section.
+
+Optionally `window.DPROBNAMES = {"<volume>": "Name shown in the menu"}` names the top-level groups.

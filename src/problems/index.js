@@ -1,0 +1,1 @@
+window.DPROBNAMES={"1":"Demo problems"};window.DPROBIX={"1": {"1": [["Factor, cancel and combine", 0], ["Period of a mass on a spring", 0], ["Product rule", 0], ["Kinetic energy of an oscillator", 0]]}};

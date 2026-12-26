@@ -26,6 +26,15 @@ Open `index.html` in a browser. "How to use the pad" at the top of the page is t
   previous line and says whether they agree.
 - **Write-up in LaTeX**: `align*` with the reason and the conditions for each step.
 
+## Publish the demo with GitHub Pages
+
+The repository is itself the static site: `index.html` at the top level loads everything by relative
+paths, and `.nojekyll` tells Pages to serve the files as they are. In the repository on GitHub open
+Settings, Pages, choose "Deploy from a branch", branch `main`, folder `/ (root)`, and save. The demo
+appears at `https://<user>.github.io/<repository>/` a minute or so later.
+
+The demo includes four small original problems (`src/problems/`) to show problem mode.
+
 ## What is in it
 
 | File | Contents |
@@ -77,8 +86,8 @@ Greek letters by name. "How to type things" in the pad lists the rest.
 ## Problem sets
 
 The pad can pose problems: a statement, a starting line, hints, and a stored answer against which
-the reader's result is tested for form, algebraically and numerically. No problem set ships with
-this package; `PROBLEMS.md` describes the format and how to add one.
+the reader's result is tested for form, algebraically and numerically. Four demo problems ship in
+`src/problems/`; `PROBLEMS.md` describes the format and how to add your own.
 
 ## Tests
 

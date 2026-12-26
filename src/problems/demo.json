@@ -1,0 +1,20 @@
+[
+ {"title":"Factor, cancel and combine","kind":"equal",
+  "statement":"Bring $\\dfrac{ab+ac}{ad}+\\dfrac{1}{d}$ to a single fraction with nothing left to cancel. Every cancellation must be made by you, and the pad records what it assumes.",
+  "assume":{},"defs":[],"start":"(a*b + a*c)/(a*d) + 1/d","answer":"(b + c + 1)/d",
+  "hints":["Drag the $a$ in the numerator out of the sum.","Drag that $a$ onto the $a$ in the denominator to cancel it.","Drag one fraction onto the other to combine them."]},
+ {"title":"Period of a mass on a spring","kind":"solve",
+  "statement":"A mass $m$ on a spring of stiffness $k$ oscillates with angular frequency $\\omega=\\sqrt{k/m}$, and one period $T$ satisfies $\\omega T=2\\pi$. Solve for $T$ in terms of $m$ and $k$.",
+  "assume":{"m":{"field":"positive"},"k":{"field":"positive"},"T":{"field":"positive"}},"defs":["omega = sqrt(k/m)"],
+  "start":"omega*T = 2*pi","answer":"T = 2*pi*sqrt(m/k)",
+  "hints":["Drag $\\omega$ across the equals sign to divide both sides by it.","Open Assumptions and definitions and drag the definition of $\\omega$ onto the $\\omega$ in the line.","Simplify the fraction under the root."]},
+ {"title":"Product rule","kind":"equal",
+  "statement":"Differentiate $x^{2}e^{-x}$ with respect to $x$ and collect the result as a polynomial times $e^{-x}$.",
+  "assume":{},"defs":[],"start":"diff(x^2*exp(-x), x)","answer":"(2*x - x^2)*exp(-x)",
+  "hints":["Drag the derivative sign onto its contents: the pad applies the product rule.","Differentiate each factor in turn (power rule, chain rule).","Select the two terms: they share the factor $e^{-x}$, and factoring it out is the first suggestion."]},
+ {"title":"Kinetic energy of an oscillator","kind":"equal",
+  "statement":"A particle of mass $m$ moves as $x=A\\cos\\omega t$. Starting from $\\tfrac12 m\\,(dx/dt)^2$, find the kinetic energy as a function of time.",
+  "assume":{"x":{"depends":["t"]}},"defs":["x = A*cos(omega*t)"],
+  "start":"m*diff(x, t)^2/2","answer":"m*A^2*omega^2*sin(omega*t)^2/2",
+  "hints":["Drag the definition of $x$ onto the $x$ inside the derivative.","Drag the derivative sign onto its contents and carry the differentiation through (constant factor, chain rule).","Tidy up the square."]}
+]
