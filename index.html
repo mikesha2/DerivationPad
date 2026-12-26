@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Derivation pad</title>
+<link rel="stylesheet" href="vendor/katex.min.css"><link rel="stylesheet" href="src/derive.css">
+<style>
+:root{color-scheme:light dark;--bg:#f7f8f6;--panel:#eceeea;--ink:#1d2320;--mute:#5d6862;--line:#d3d8d2;--acc:#0b6e5c;--acc-ink:#fff;--key:#e3eeea;--bad:#a63a24;--code:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#151a18;--panel:#1c2320;--ink:#e2e8e4;--mute:#97a49d;--line:#323c37;--acc:#58c2aa;--acc-ink:#0d1a16;--key:#1d302b;--bad:#ee8d76;--code:#101412}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+main{max-width:1020px;margin:0 auto;padding:22px 18px 80px}h1{font-size:30px;margin:6px 0 10px}a{color:var(--acc)}
+.ui,button,input,select,summary{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select{font-size:15px;color:var(--ink);background:var(--code);border:1px solid var(--line);border-radius:7px;padding:6px 11px}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+</style></head>
+<body><main><div id="pad"></div></main>
+<script src="vendor/katex.min.js"></script>
+<script src="src/alg-core.js"></script><script src="src/alg-rules.js"></script><script src="src/alg-matrix.js"></script><script src="src/alg-check.js"></script>
+<script src="src/derive.js"></script>
+<script>DerivePad.mount(document.getElementById('pad'));</script></body></html>

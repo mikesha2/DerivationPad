@@ -1,0 +1,99 @@
+# Derivation pad
+
+A small algebra system for deriving results **by hand**. Nothing is worked out for you: every line
+comes from a named rule you choose, by tapping a term or dragging one term onto another, and the pad
+records the rule and any condition it needs (a cancelled factor being non-zero, a boundary term
+vanishing, the order of integration being exchangeable). The finished derivation exports as LaTeX.
+
+It runs in a browser with no build step and no server. The only dependency is KaTeX, which is vendored.
+
+## Try it
+
+Open `index.html` in a browser. "How to use the pad" at the top of the page is the manual; in short:
+
+- **Tap** a term to select it and see the rules that apply, each with a preview. Tap again to widen
+  the selection. Shift-click, or drag a box, to select several terms; if they share a factor,
+  factoring it out is the first suggestion.
+- **Drag** a term onto another. Dotted marks show where a drop does something, and a preview under
+  the pointer shows the line as it would read. A factor out of a sum factors it out; onto a sum
+  distributes it; onto its copy across a fraction bar (at any depth of nesting) cancels it; a term
+  across the equals sign moves it over.
+- **Operation chips** (Fourier transform, d/d□, ∫, δ/δf, †, d) act on a term or on both sides.
+- **Assumptions and definitions**: every symbol is real unless you say otherwise (positive, integer,
+  complex, infinitesimal, operator, self-adjoint, matrix, "depends on"). Operators and matrices do
+  not commute. Definitions and earlier equations can be dragged in to substitute.
+- **Write the next line by hand** when no rule fits: the pad tests it numerically against the
+  previous line and says whether they agree.
+- **Write-up in LaTeX**: `align*` with the reason and the conditions for each step.
+
+## What is in it
+
+| File | Contents |
+|---|---|
+| `src/alg-core.js` | Expression trees, the typing syntax, the LaTeX printer, and the arithmetic done without comment |
+| `src/alg-rules.js` | About a hundred rules (arranging, factoring, fractions, powers, calculus, series, limits, index notation, commutators, Fourier transforms, functional derivatives) and what each drag means |
+| `src/alg-matrix.js` | Exact matrix algebra: products, determinants, inverses, A = UΛU† for self-adjoint matrices, the Jordan form otherwise |
+| `src/alg-check.js` | Numerical checking only (never used to derive): evaluates two expressions at random points, including derivatives, integrals, sums and repeated indices |
+| `src/derive.js`, `src/derive.css` | The interface |
+| `bin/verify-problem.js` | Checks a problem file (see `PROBLEMS.md`) |
+| `test/` | Engine tests |
+
+## Embed it in a page
+
+```html
+<link rel="stylesheet" href="vendor/katex.min.css"><link rel="stylesheet" href="src/derive.css">
+<div id="pad"></div>
+<script src="vendor/katex.min.js"></script>
+<script src="src/alg-core.js"></script><script src="src/alg-rules.js"></script>
+<script src="src/alg-matrix.js"></script><script src="src/alg-check.js"></script>
+<script src="src/derive.js"></script>
+<script>
+  const pad = DerivePad.mount(document.getElementById('pad'));
+  // pad.state(), pad.latex(), pad.openProblem(v, s, k), pad.destroy()
+</script>
+```
+
+The pad takes its colours from CSS variables on the page (`--acc`, `--line`, `--panel`, `--mute`,
+`--code`, `--ink`, `--bad`, `--key`) and falls back to its own. Derivations are kept in
+`localStorage` under keys beginning `tp:drv`.
+
+## Use the engine from Node
+
+```js
+const ALG = require('derivation-pad');
+const C = {assume: {a: {field: 'positive'}}, dim: 3};
+const e = ALG.parse('(a*b + a*c)/(a*d)', C);
+for (const o of ALG.options(e, [], {C, eqs: []}))      // rules that apply to the whole line
+  console.log(o.n, '->', o.res && ALG.str(o.res), o.cond);
+ALG.drag(e, [0, 0, 0], [0], 'L', {C});                  // what dragging a out of the sum means
+ALG.tex(e, C, true);                                    // LaTeX
+ALG.spotCheck(e, ALG.parse('(b + c)/d', C), C);         // {v: 'same', n: 6}
+```
+
+Typing syntax: `a*b`, `a/b`, `a^2`, `sqrt(x)`, `diff(f, x)`, `pdiff(f, x)`, `int(f, x, a, b)`,
+`sum(f, n, 1, N)`, `lim(f, x, a)`, `fdiff(F, f)`, `[A, B]`, `delta_{ij}`, `eps_{ijk}`,
+Greek letters by name. "How to type things" in the pad lists the rest.
+
+## Problem sets
+
+The pad can pose problems: a statement, a starting line, hints, and a stored answer against which
+the reader's result is tested for form, algebraically and numerically. No problem set ships with
+this package; `PROBLEMS.md` describes the format and how to add one.
+
+## Tests
+
+```
+npm test
+```
+
+## Known limits
+
+- Matrix normal forms need eigenvalues expressible with rational numbers, i and one square root.
+- Integrals come from a short table; simplification of nested radicals is basic.
+- The numerical check compares at random points: agreement is strong evidence, not proof, and it
+  cannot judge expressions with operators or unspecified matrices.
+- Tested in Chromium and in WebKit on macOS; touch dragging is supported.
+
+## Licence
+
+MIT (see `LICENSE`). KaTeX is included under its own MIT licence (`vendor/KATEX-LICENSE`).
