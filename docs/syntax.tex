@@ -1,0 +1,212 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,longtable,array,xcolor,hyperref}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\title{Derivation pad: the complete typing syntax}
+\author{}\date{}
+\begin{document}
+\maketitle
+\vspace{-3em}
+This document describes every form the pad accepts when an expression is typed: at the start of a
+derivation, as a definition, as a line written by hand, or as the argument a rule asks for. Section~\ref{sec:latex}
+lists the \LaTeX{} that is read as an alternative. The same text is accepted by \code{ALG.parse} in the
+engine.
+
+\tableofcontents
+
+\section{Lines}
+A line is an \emph{expression}, or an \emph{equation} \code{left = right} with exactly one equals sign.
+
+\begin{verbatim}
+line    ::= sum [ "=" sum ]
+sum     ::= term { ("+" | "-") term }
+term    ::= unary { "*" unary | "/" unary | power }    (juxtaposition = product)
+unary   ::= ("-" | "+") unary | power
+power   ::= atom { "!" } { "^" exponent }
+exponent::= "dag" | "*" | "T" | [ "-" ] atom
+atom    ::= number | "(" line ")" | "{" line "}" | matrix | commutator
+          | symbol | function-call | form | accent "(" symbol ")"
+\end{verbatim}
+
+\textbf{Precedence}, tightest first: factorial and powers; unary minus; products and quotients (left to
+right); sums. So \code{-x\textasciicircum{}2} is $-(x^2)$, \code{a/b c} is $(a/b)\,c$, \code{a/b/c} is $(a/b)/c$, and
+\code{a\textasciicircum{}b\textasciicircum{}c} is $(a^b)^c$. Write \code{a/(b c)} for $a/(bc)$ and \code{a\textasciicircum{}(b\textasciicircum{}c)} for $a^{b^c}$.
+An exponent is a single atom: \code{x\textasciicircum{}2n} is $x^2 n$; write \code{x\textasciicircum{}(2n)}.
+
+\section{Numbers and constants}
+\begin{longtable}{@{}>{\ttfamily}p{0.32\linewidth}p{0.62\linewidth}@{}}
+\toprule \normalfont Typed & Meaning\\\midrule
+3, 2.5, 1/2 & integers, decimals (kept as exact fractions), quotients\\
+pi & $\pi$\\
+oo & $\infty$\\
+I & the imaginary unit $\mathrm{i}$\\
+e\textasciicircum{}x & $e^{x}$, the same as \code{exp(x)}\\
+hbar, ell & $\hbar$, $\ell$\\\bottomrule
+\end{longtable}
+
+\section{Symbols}
+A symbol is a single letter, a Greek letter typed by name, or a name declared under
+\emph{Assumptions}. A run of letters that is not a known name is split into single letters, so
+\code{abc} is $a\,b\,c$ and \code{2x} is $2x$.
+
+\textbf{Greek names:} \code{alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa
+lambda mu nu xi rho sigma tau upsilon phi varphi chi psi omega} and the capitals \code{Gamma Delta Theta
+Lambda Xi Pi Sigma Upsilon Phi Psi Omega}.
+
+\textbf{Primes:} \code{f'(x)}, \code{f''(x)} are derivatives of a function of one argument.
+
+\textbf{Accents:} \code{hat(x)}, \code{bar(x)}, \code{tilde(x)}, \code{vec(x)}, \code{check(x)} give
+$\hat x,\ \bar x,\ \tilde x,\ \vec x,\ \check x$. An accented symbol is a symbol of its own, distinct from
+the plain one, and may carry labels and indices: \code{hat(x\_1)}, \code{bar(psi)}, \code{hat(p\_i)}.
+
+\subsection{Labels and indices}
+A subscript is either a \emph{label}, which is part of the symbol's name, or an \emph{index}, which takes
+part in the summation convention.
+
+\begin{longtable}{@{}>{\ttfamily}p{0.32\linewidth}p{0.62\linewidth}@{}}
+\toprule \normalfont Typed & Read as\\\midrule
+x\_1, E\_n \normalfont{(declared)}, m\_e, p\_phi, T\_c & a label: the plain symbol $x_1$, $m_e$, \dots\\
+x\_i, a\_j, A\_mu & one index. Index letters are \code{i j k l m n a b} and
+\code{alpha beta gamma mu nu lambda sigma rho}\\
+T\_\{ij\}, F\_\{mu nu\} & several indices (spaces or commas between names of more than one letter)\\
+delta\_\{ij\}, delta\_ij & Kronecker $\delta_{ij}$\\
+eps\_\{ijk\}, eps\_ijk & Levi-Civita $\varepsilon_{ijk}$\\\bottomrule
+\end{longtable}
+
+A one-character subscript is a label if it is a digit, a capital, or a letter outside the index letters;
+a Greek name as a subscript is a label unless it is one of the index letters; and any \code{name\_sub}
+declared under Assumptions is a label. \code{delta} and \code{eps} always take indices. An index that
+appears twice in a product is summed over; the number of values is the pad's dimension setting.
+
+\subsection{Upper and lower indices}
+\begin{longtable}{@{}>{\ttfamily}p{0.32\linewidth}p{0.62\linewidth}@{}}
+\toprule \normalfont Typed & Meaning\\\midrule
+A\_\{\textasciicircum{}mu\} & $A^{\mu}$: a caret inside the braces marks an upper index. This form always works\\
+T\_\{\textasciicircum{}mu nu\}, T\_\{mu \textasciicircum{}nu\} & $T^{\mu}{}_{\nu}$, $T_{\mu}{}^{\nu}$: the order of the slots is kept\\
+A\textasciicircum{}mu, F\textasciicircum{}\{mu nu\}, T\textasciicircum{}mu\_nu & the same, written directly (Greek index letters, also \code{kappa tau})\\
+g\_\{mu nu\}, g\textasciicircum{}\{mu nu\}, eta\_\{mu nu\} & the metric and its inverse\\
+D\_mu(A), D\_\{\textasciicircum{}mu\}(A) & $\partial_\mu A$, $\partial^\mu A$\\\bottomrule
+\end{longtable}
+
+Because \code{r\textasciicircum{}alpha} normally means a power, \code{X\textasciicircum{}greek} is read as an upper index only when one
+of these holds: \code{X} is \code{g}, \code{eta}, \code{delta} or \code{eps}; \code{X} is declared a
+\emph{tensor}; \code{X} carries indices elsewhere in the same line; the Greek letter is used as an index
+elsewhere in the line; or a lower index list follows at once, as in \code{Gamma\textasciicircum{}lambda\_\{mu nu\}}.
+Otherwise it is a power. \code{e\textasciicircum{}mu} is always the exponential. To force a power where an
+index would be read, bracket the exponent: \code{r\textasciicircum{}(tau)}; the pad prints Greek exponents that way itself.
+A subscript \code{kappa} or \code{tau} is a label, except in a line where the same letter stands as an upper
+index: in \code{A\textasciicircum{}kappa B\_kappa} both are indices.
+
+The names \code{Gamma\textasciicircum{}lambda\_\{mu nu\}}, \code{R\textasciicircum{}rho\_\{sigma mu nu\}}, \code{R\_\{mu nu\}},
+\code{G\_\{mu nu\}} and \code{C\_\{rho sigma mu nu\}} are recognised by the rules under \emph{Curvature} as
+the Christoffel symbol and the Riemann, Ricci, Einstein and Weyl tensors.
+
+\section{Functions}
+\begin{longtable}{@{}>{\ttfamily}p{0.40\linewidth}p{0.54\linewidth}@{}}
+\toprule \normalfont Typed & Meaning\\\midrule
+sin cos tan sinh cosh tanh & with one argument in brackets\\
+asin acos atan & inverse trigonometric functions\\
+exp(x), log(x), ln(x) & exponential, natural logarithm (both names)\\
+sqrt(x), abs(x) & $\sqrt{x}$ (stored as $x^{1/2}$), $|x|$\\
+Re(z), Im(z), conj(z) & real and imaginary parts, complex conjugate\\
+n!, factorial(n) & factorial\\
+binom(n, k) & binomial coefficient $\binom{n}{k}$\\
+dirac(x), step(x) & Dirac $\delta(x)$, step function $\theta(x)$\\
+O(x) & order term $\mathcal{O}(x)$\\
+d(x) & the differential $\dd x$\\
+f(x), g(x, y), psi(x) & an unspecified function. \code{f g h F G psi phi Psi Phi u} are functions when
+followed by a bracket; any other symbol becomes one when declared a \emph{function}\\\bottomrule
+\end{longtable}
+
+\section{Calculus forms}
+\begin{longtable}{@{}>{\ttfamily}p{0.40\linewidth}p{0.54\linewidth}@{}}
+\toprule \normalfont Typed & Meaning\\\midrule
+diff(f, x) & $\dfrac{\dd f}{\dd x}$\\
+diff(f, x, 2) & the second derivative (any whole number)\\
+pdiff(f, x), pdiff(f, x, 2) & partial derivative\\
+pdiff(S, V, T) & $\left(\dfrac{\partial S}{\partial V}\right)_{T}$, the derivative at fixed $T$; more
+held variables may follow\\
+D\_i(f) & $\partial_i f=\partial f/\partial x_i$\\
+int(f, x) & $\int f\,\dd x$\\
+int(f, x, a, b) & $\int_a^b f\,\dd x$\\
+sum(f, n, a, b) & $\sum_{n=a}^{b} f$\\
+lim(f, x, a) & $\lim_{x\to a} f$\\
+fdiff(F, f(y)) & functional derivative $\delta F/\delta f(y)$\\
+FT(f, x, k), IFT(f, k, x) & Fourier transform and its inverse (variables default to $x$, $k$)\\\bottomrule
+\end{longtable}
+
+A derivative of a symbol with respect to a variable it is not declared to depend on is zero; declare the
+dependence under Assumptions (\emph{depends on}), or write the function explicitly as \code{x(t)}.
+
+\section{Operators and matrices}
+\begin{longtable}{@{}>{\ttfamily}p{0.40\linewidth}p{0.54\linewidth}@{}}
+\toprule \normalfont Typed & Meaning\\\midrule
+{[A, B]} & commutator $AB-BA$\\
+A\textasciicircum{}dag, dag(A) & Hermitian conjugate $A^\dagger$\\
+z\textasciicircum{}* & complex conjugate\\
+A\textasciicircum{}T, transpose(A) & transpose\\
+A\textasciicircum{}-1, inv(A) & inverse\\
+{[[1, 2], [3, 4]]} & a matrix, row by row\\
+eye(n) & the $n\times n$ identity\\
+det(A), tr(A) & determinant, trace\\\bottomrule
+\end{longtable}
+
+Symbols commute unless declared an \emph{operator}, \emph{self-adjoint operator}, \emph{unitary operator}
+or \emph{matrix}; the order of such factors is never changed silently.
+
+\section{Assumptions}\label{sec:assume}
+Every symbol is a real number unless declared otherwise. The kinds are: real number, positive real,
+integer, complex number, constant, infinitesimal, function, operator, self-adjoint operator, unitary
+operator, general matrix, diagonal matrix, tensor. \emph{Depends on} lists the variables a symbol is a
+function of. In a problem file the same information is written as
+\code{\{"x": \{"field": "positive", "depends": ["t"]\}\}}; a symbol may also carry
+\code{"range": [low, high]} to tell the numerical check where a formula is valid.
+
+\section{\LaTeX{} input}\label{sec:latex}
+Text containing a \LaTeX{} command (a backslash followed by a letter) is read as \LaTeX. Layout commands
+(\verb|\left|, \verb|\right|, \verb|\,|, \verb|\;|, \verb|\!|, \verb|\quad|, \verb|\displaystyle|) are
+ignored, and \verb|\mathrm|, \verb|\mathbf|, \verb|\boldsymbol|, \verb|\text| are looked through.
+
+{\small\begin{longtable}{@{}p{0.52\linewidth}p{0.43\linewidth}@{}}
+\toprule \LaTeX & Read as\\\midrule
+\verb|\frac{a}{b}|, \verb|\dfrac|, \verb|\tfrac| & \code{(a)/(b)}\\
+\verb|\sqrt{x}|, \verb|\sqrt[n]{x}| & \code{sqrt(x)}, \code{x\textasciicircum{}(1/n)}\\
+\verb|x^{2}|, \verb|x_{i}|, \verb|T^{\mu}{}_{\nu}| & powers and indices as above\\
+\verb|\alpha|, \dots, \verb|\hbar|, \verb|\infty| & Greek names, \code{hbar}, \code{oo}\\
+\verb|\cdot|, \verb|\times| & product\\
+\verb|\frac{df}{dx}|, \verb|\frac{\mathrm{d}f}{\mathrm{d}x}|, \verb|\frac{d}{dx} f| & \code{diff(f, x)}\\
+\verb|\frac{d^2 f}{dx^2}| & \code{diff(diff(f, x), x)}\\
+\verb|\frac{\partial f}{\partial x}| & \code{pdiff(f, x)}\\
+\verb|\left(\frac{\partial S}{\partial V}\right)_{T}| & \code{pdiff(S, V, T)}\\
+\verb|\frac{\delta F}{\delta f}| & \code{fdiff(F, f)}\\
+\verb|\partial_\mu A|, \verb|\partial^\mu A| & \code{D\_mu(A)}, \code{D\_\{\textasciicircum{}mu\}(A)}\\
+\verb|\dot{x}|, \verb|\ddot{x}| & \code{diff(x, t)}, twice\\
+\verb|\int_a^b f \, dx|, \verb|\int f\,\mathrm{d}x| & \code{int(f, x, a, b)}, \code{int(f, x)}. The
+differential is required\\
+\verb|\sum_{n=a}^{b} f| & \code{sum(f, n, a, b)}; $f$ runs to the next $+$, $-$ or $=$\\
+\verb|\lim_{x\to a} f| & \code{lim(f, x, a)}\\
+\verb|\sin x|, \verb|\sin^2 x|, \verb|\ln(1+x)|, \verb|\exp|, \dots & the function of the next factor or
+bracket\\
+\verb|\hat{x}|, \verb|\bar{x}|, \verb|\tilde{x}|, \verb|\vec{x}|, \verb|\check{x}| & accents\\
+\verb|\binom{n}{k}|, \verb|n!| & \code{binom(n, k)}, factorial\\
+\verb/\left|x\right|/, \verb/|x|/ & \code{abs(x)}\\
+\verb|\delta_{ij}|, \verb|\delta(x)| & Kronecker delta; Dirac delta when a bracket follows\\
+\verb|\varepsilon_{ijk}|, \verb|\epsilon_{ijk}| & Levi-Civita symbol (with indices), otherwise the
+symbol $\epsilon$\\
+\verb|A^{\dagger}|, \verb|z^{*}| & Hermitian and complex conjugates\\
+\verb|\mathrm{i}| & \code{I}\\\bottomrule
+\end{longtable}}
+
+Not read: \verb|\pm|, \verb|\nabla|, bra-ket brackets, set braces, alignment environments, and an integral
+without its differential. Each is reported by name. The pad reads back its own \LaTeX{} write-up of a line.
+
+\section{What is printed back}
+The pad shows each typed line typeset, and stores it in a canonical plain form
+(\code{ALG.str}) that this syntax reads again unchanged: products with \code{*}, upper indices as
+\code{A\_\{\textasciicircum{}mu\}}, accents as calls, $\sqrt{x}$ as \code{x\textasciicircum{}(1/2)}.
+
+\end{document}

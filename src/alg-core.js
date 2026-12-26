@@ -68,6 +68,7 @@ function parse(src,C){C=C||{assume:{}};const tk=lex(src,C);let i=0;
  /* names written somewhere in this line with an index list: for them ^mu is an index, not a power */
  const IDXN=new Set();for(let j=0;j+2<tk.length;j++)if(tk[j].k==='id'&&tk[j+1].k==='_'&&(tk[j+2].k==='{'||/^(?:[ijkl]|alpha|beta|gamma|mu|nu|lambda|sigma|rho|kappa|tau)$/.test(tk[j+2].v)))IDXN.add(tk[j].v);
  /* Greek letters used as an index somewhere in this line: after ^ they are an upper index */
+ const UPX=new Set();for(let j=0;j+1<tk.length;j++)if(tk[j].k==='^'&&!(j>0&&tk[j-1].k==='id'&&tk[j-1].v==='e')){const o=[];if(tk[j+1].k==='{'){for(let q=j+2;tk[q]&&tk[q].k!=='}';q++)if(tk[q].k!==',')o.push(tk[q])}else o.push(tk[j+1]);if(o.length&&o.every(x=>x.k==='id'&&(x.v==='kappa'||x.v==='tau')))o.forEach(x=>UPX.add(x.v))}
  const IXS=new Set();for(let j=0;j+1<tk.length;j++)if(tk[j].k==='_'){if(tk[j+1].k==='{'){for(let q=j+2;tk[q]&&tk[q].k!=='}';q++)if(tk[q].k==='id')IXS.add(tk[q].v)}else if(tk[j+1].k==='id')IXS.add(tk[j+1].v)}
  const pk=()=>tk[i],at=k=>tk[i]&&tk[i].k===k,eat=k=>{if(!at(k))throw new Error('Expected "'+k+'" '+(tk[i]?'before "'+tk[i].v+'"':'at the end'));return tk[i++]};
  const isFn=n=>FN1.includes(n)||FORMS.includes(n)||USERFN.includes(n)||fld(C,n)==='function';
@@ -96,12 +97,12 @@ function parse(src,C){C=C||{assume:{}};const tk=lex(src,C);let i=0;
   /* A^mu, A^{mu nu}: Greek upper indices, read as such only where a power is not meant: on delta, eps, the metric g or eta,
      a symbol declared a tensor, or a symbol that already carries indices. A_{^mu nu} is the explicit form and works everywhere. */
   const UPL=/^(?:alpha|beta|gamma|mu|nu|lambda|sigma|rho|kappa|tau)$/,upOK=()=>k!==null||IDXN.has(n)||n==='delta'||n==='eps'||n==='g'||n==='eta'||fld(C,n)==='tensor';
-  const upGroup=()=>{if(!at('^'))return null;const t1=tk[i+1];if(!t1)return null;const ok=upOK();if(t1.k==='id'&&UPL.test(t1.v)&&(ok||IXS.has(t1.v)||(tk[i+2]&&tk[i+2].k==='_'))){i+=2;return['^'+t1.v]}
+  const upGroup=()=>{if(!at('^')||n==='e')return null;/* e^tau is always the exponential */const t1=tk[i+1];if(!t1)return null;const ok=upOK();if(t1.k==='id'&&UPL.test(t1.v)&&(ok||IXS.has(t1.v)||(tk[i+2]&&tk[i+2].k==='_'))){i+=2;return['^'+t1.v]}
    if(t1.k==='{'){let j=i+2;const o=[];while(tk[j]&&tk[j].k!=='}'){if(tk[j].k!==','){if(tk[j].k!=='id'||!UPL.test(tk[j].v))return null;o.push('^'+tk[j].v)}j++}if(!tk[j]||!o.length||!(ok||o.some(x=>IXS.has(x.slice(1)))||(tk[j+1]&&tk[j+1].k==='_')))return null;i=j+1;return o}return null};
   if(at('_')){k=index();if((n==='delta'||n==='eps')&&k.length===1&&!at('(')){const want=n==='delta'?2:3;while(k.length<want&&at('id')&&!pk().sp)k.push(tk[i++].v)}}
   for(;;){const g=k!==null&&at('_')?index():upGroup();if(!g)break;k=(k||[]).concat(g)}
   if(k){const anyUp=k.some(x=>x[0]==='^');
-   const IXL=/^(?:[ijklmnab]|alpha|beta|gamma|mu|nu|lambda|sigma|rho)$/,tens=n==='delta'||n==='eps';const label=!anyUp&&k.length===1&&!tens&&(/^[0-9]+$/.test(k[0])||/^[A-Z]$/.test(k[0])||!IXL.test(k[0])||!!(C.assume&&C.assume[n+'_'+k[0]])||(k[0].length>1&&!GREEK.includes(k[0])));if(label)name=n+'_'+k[0];else{ix=k.map(x=>x.replace(/^\^/,''));if(anyUp)up=k.map(x=>x[0]==='^'?1:0)}}
+   const IXL=/^(?:[ijklmnab]|alpha|beta|gamma|mu|nu|lambda|sigma|rho)$/,tens=n==='delta'||n==='eps';/* kappa and tau are indices when the same letter stands as an upper index in the line */const label=!anyUp&&k.length===1&&!tens&&!UPX.has(k[0])&&(/^[0-9]+$/.test(k[0])||/^[A-Z]$/.test(k[0])||!IXL.test(k[0])||!!(C.assume&&C.assume[n+'_'+k[0]])||(k[0].length>1&&!GREEK.includes(k[0])));if(label)name=n+'_'+k[0];else{ix=k.map(x=>x.replace(/^\^/,''));if(anyUp)up=k.map(x=>x[0]==='^'?1:0)}}
   while(at("'")){i++;d++}
   if(at('(')&&!ix&&isFn(name)){const a=args();switch(name){
    case'sqrt':return pow(need(a,1,name)[0],HALF);case'ln':return fn('log',a[0]);
@@ -177,7 +178,7 @@ function str(e){const P=(x,need)=>need?'('+str(x)+')':str(x),at=x=>x.t==='sym'||
  switch(e.t){case'num':return e.d===1?''+e.n:e.n+'/'+e.d;case'sym':return accStr(e.name);case'idx':return accStr(e.name,'_{'+e.ix.map((x,k)=>(e.u&&e.u[k]?'^':'')+x).join(' ')+'}');
  case'add':return e.a.map((x,i)=>{const s=str(x);return!i?s:s[0]==='-'?'- '+s.slice(1):'+ '+s}).join(' ');
  case'mul':{const m1=isNum(e.a[0],-1)&&e.a.length>1,a=m1?e.a.slice(1):e.a;return(m1?'-':'')+a.map((x,i)=>P(x,x.t==='add'||x.t==='eq'||x.t==='frac'||((i>0||m1)&&negc(x))||(x.t==='num'&&x.d!==1))).join('*')}
- case'pow':return P(e.a[0],!at(e.a[0]))+'^'+P(e.a[1],!at(e.a[1]));
+ case'pow':return P(e.a[0],!at(e.a[0]))+'^'+P(e.a[1],!at(e.a[1])||(e.a[1].t==='sym'&&/^(?:alpha|beta|gamma|mu|nu|lambda|sigma|rho|kappa|tau)$/.test(e.a[1].name)&&!(e.a[0].t==='sym'&&e.a[0].name==='e'))/* a Greek exponent is bracketed so that it is never read back as an upper index */);
  case'frac':return P(e.a[0],!at(e.a[0]))+'/'+P(e.a[1],!at(e.a[1]));
  case'par':return'('+str(e.a[0])+')';case'eq':return str(e.a[0])+' = '+str(e.a[1]);case'comm':return'['+str(e.a[0])+', '+str(e.a[1])+']';
  case'mat':{const r=[];for(let i=0;i<e.r;i++)r.push('['+e.a.slice(i*e.c,(i+1)*e.c).map(str).join(', ')+']');return'['+r.join(', ')+']'}

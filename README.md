@@ -91,6 +91,26 @@ The pad can pose problems: a statement, a starting line, hints, and a stored ans
 the reader's result is tested for form, algebraically and numerically. Four demo problems ship in
 `src/problems/`; `PROBLEMS.md` describes the format and how to add your own.
 
+## Documents
+
+- [docs/syntax.pdf](docs/syntax.pdf): the complete typing syntax, plain and LaTeX.
+- [docs/soundness.pdf](docs/soundness.pdf): why the drags are correct, and what that claim covers.
+
+## Are the drags correct?
+
+Each kind of drag relies on one identity (factoring, cancelling across a fraction bar, moving a term
+across an equals sign, contracting a delta, the product rule, and so on). Those identities are stated
+and proved in Lean 4 with Mathlib in [proofs/Gestures.lean](proofs/Gestures.lean): 38 theorems, with
+the condition each needs (such as `a ≠ 0`) as a hypothesis. To check them yourself:
+
+```
+cd proofs && lake exe cache get && lake build
+```
+
+The JavaScript that performs the drags is not formally verified. It is tested against the same
+mathematics: `test/soundness.js` asks the engine for every drag it offers on 42 lines and checks each
+result numerically (3,015 drags, none wrong). Details and limits are in the soundness document.
+
 ## Tests
 
 ```
@@ -102,7 +122,10 @@ npm test
 - Matrix normal forms need eigenvalues expressible with rational numbers, i and one square root.
 - Integrals come from a short table; simplification of nested radicals is basic.
 - The numerical check compares at random points: agreement is strong evidence, not proof, and it
-  cannot judge expressions with operators or unspecified matrices.
+  cannot judge expressions with operators or unspecified matrices, definitions such as the
+  curvature tensors, or thermodynamic relations between unspecified functions.
+- LaTeX input covers the constructs listed in the syntax document; `\pm`, `\nabla` and bra-kets
+  are refused by name.
 - Tested in Chromium and in WebKit on macOS; touch dragging is supported.
 
 ## Licence

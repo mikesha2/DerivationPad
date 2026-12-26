@@ -1,0 +1,134 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,longtable,array,xcolor,hyperref}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}
+\newtheorem{theorem}{Theorem}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\title{Derivation pad: why the drags are correct}
+\author{}\date{}
+\begin{document}
+\maketitle
+\vspace{-3em}
+
+\section{What is established, and how}
+Every drag in the pad replaces the current line by a new one. The claim is that the new line means the same as
+the old one, under the conditions the pad writes on the step. The claim is supported at two levels.
+
+\begin{enumerate}
+\item \textbf{The mathematics of each gesture is proved formally.} For each kind of drag, the identity it relies
+on is stated as a theorem and proved in the Lean~4 proof assistant with the Mathlib library
+(\code{proofs/Gestures.lean}, 38 theorems). Lean~4.37.1 with Mathlib~v4.37.1 accepts the file with no
+errors and no \code{sorry}; the proofs use only Lean's three standard axioms (\code{propext},
+\code{Classical.choice}, \code{Quot.sound}).
+\item \textbf{The program is tested against that mathematics.} The JavaScript that carries the drags out is
+\emph{not} formally verified. Instead, \code{test/soundness.js} takes 42 lines covering fractions, nested
+fractions, sums, powers, equations, derivatives, integrals, index expressions and non-commuting operators,
+asks the engine for every drag it offers between every pair of parts of each line, and checks each result
+numerically. Of 3{,}015 drags of 25 kinds, 3{,}015 agree and none is wrong.
+\end{enumerate}
+
+So the statement ``the graphical manipulations are correct'' is a theorem about the identities, and a tested
+property of the code. A bug in the code that the test corpus does not reach remains possible.
+Section~\ref{sec:limits} lists what is outside both.
+
+\section{Why rewriting a part is enough}
+A drag acts on one part of a line. If the part is replaced by something equal, the line keeps its value:
+\begin{theorem}[\code{rewrite\_in\_context}]
+For any context $C$, if $p=p'$ then $C(p)=C(p')$.
+\end{theorem}
+Each gesture below therefore only needs its own identity. For an equation, a gesture may also act on both
+sides at once (\code{apply\_to\_both\_sides}: $x=y \Rightarrow f(x)=f(y)$).
+
+\section{The gestures and their theorems}
+$F$ is an arbitrary field, so the results hold for real and complex quantities alike. The condition in the
+last column is the one the pad records on the step and prints in the \LaTeX{} write-up.
+
+{\small
+\begin{longtable}{@{}>{\raggedright}p{0.25\linewidth}p{0.33\linewidth}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.14\linewidth}@{}}
+\toprule Drag & Identity & Lean theorem & Needs\\\midrule
+\endhead
+A term to another place in its sum & $a+b+c=b+a+c$ & \code{reorder\_terms} & \\
+A commuting factor to another place & $abc=bac$ & \code{reorder\_factors} & \\
+A common factor out of a sum & $ab+ac=a(b+c)$ & \code{factor\_out} & \\
+A factor onto a sum & $a(b+c)=ab+ac$ & \code{distribute} & \\
+A term onto a like term & $c_1r+c_2r=(c_1+c_2)r$ & \code{combine\_like\_ terms} & \\
+A power onto a power of the same base & $a^ma^n=a^{m+n}$ & \code{combine\_powers} & \\
+A lone term out of a sum & $a+b=a\,(1+b/a)$ & \code{factor\_out\_ lone\_term} & $a\neq0$\\
+A factor out past a term that lacks it & $ax+c=a\,(x+c/a)$ & \code{factor\_out\_ dividing} & $a\neq0$\\
+A factor onto its copy across the bar & $\dfrac{ab}{ad}=\dfrac bd$ & \code{cancel\_common\_ factor} & $a\neq0$\\
+A fraction onto one with the same denominator & $\dfrac bd+\dfrac cd=\dfrac{b+c}{d}$ & \code{combine\_same\_ denominator} & \\
+A fraction onto another & $\dfrac ab+\dfrac cd=\dfrac{ad+cb}{bd}$ & \code{combine\_ fractions} & $b,d\neq0$\\
+A factor onto a neighbouring numerator & $s\cdot\dfrac nd=\dfrac{sn}{d}$ & \code{multiply\_into\_ numerator} & \\
+A factor onto a neighbouring denominator that contains it & $c\,t\cdot\dfrac vc=tv$ & \code{cancel\_against\_ neighbour} & $c\neq0$\\
+Nested fractions: equal factors on opposite sides & $\dfrac{a/b}{c/b}=\dfrac ac$ & \code{cancel\_nested} & $b,c\neq0$\\
+The same one level deeper & $\dfrac{a/(be)}{c/(bf)}=\dfrac{a/e}{c/f}$ & \code{cancel\_nested\_ deep} & $b,c,e,f\neq0$\\
+A denominator factor out in front & $\dfrac{x/c}{t}=\dfrac1c\cdot\dfrac xt$ & \code{take\_out\_in\_ front\_inverse} & \\
+A numerator factor out in front & $a\cdot\dfrac bc=b\,(a\cdot\dfrac1c)$ & \code{take\_out\_in\_ front} & \\
+A factor over to the neighbouring fraction & $\dfrac1c\cdot\dfrac{vx}{t}=\dfrac vc\cdot\dfrac xt$ & \code{move\_factor\_ between\_fractions} & \\
+A divisor over to the neighbouring fraction & $\dfrac1c\cdot\dfrac{vx}{t}=\dfrac1{ct}\cdot vx$ & \code{move\_divisor\_ between\_fractions} & \\
+A term across the equals sign & $a+b=c\Rightarrow a=c-b$ & \code{move\_term\_ across} & \\
+A factor across the equals sign & $ab=c\Rightarrow b=c/a$ & \code{divide\_both\_ sides} & $a\neq0$\\
+An operator past its neighbour & $AB=BA+(AB-BA)$ & \code{swap\_ noncommuting} & any ring\\
+An operator factor out, on its own side & $AB+AC=A(B+C)$,\; $BA+CA=(B+C)A$ & \code{factor\_out\_left}, \code{\_right} & any ring\\
+A Kronecker delta onto a shared index & $\sum_j\delta_{ij}x_j=x_i$ & \code{contract\_delta} & \\
+A delta onto itself & $\sum_i\delta_{ii}=n$ & \code{delta\_trace} & \\
+An epsilon onto an epsilon & $\sum_i\varepsilon_{ijk}\varepsilon_{imn}=\delta_{jm}\delta_{kn}-\delta_{jn}\delta_{km}$ & \code{contract\_eps\_eps} & 3 dimensions\\
+The metric onto its inverse & $g^{-1}g=1$ & \code{metric\_with\_ inverse} & $g$ invertible\\
+Lower an index, then raise it & $g^{-1}(g\,v)=v$ & \code{raise\_after\_ lower} & $g$ invertible\\
+A derivative sign onto a product & $(fg)'=f'g+fg'$ & \code{derivative\_onto\_ product} & $f,g$ differentiable\\
+A derivative sign onto a sum & $(f+g)'=f'+g'$ & \code{derivative\_onto\_ sum} & $f,g$ differentiable\\
+A constant out of a derivative & $(cf)'=cf'$ & \code{constant\_out\_of\_ derivative} & \\
+A derivative sign onto a composite & $(f\circ g)'=(f'\circ g)\,g'$ & \code{derivative\_onto\_ composite} & differentiable\\
+A constant onto a derivative sign & $c'=0$ & \code{derivative\_of\_ constant} & \\
+A constant out of an integral & $\int_a^b cf=c\int_a^b f$ & \code{constant\_out\_of\_ integral} & \\
+An integral sign onto a sum & $\int_a^b(f+g)=\int_a^b f+\int_a^b g$ & \code{split\_integral} & $f,g$ integrable\\
+\bottomrule
+\end{longtable}}
+
+The $\varepsilon$--$\varepsilon$ identity is proved by checking all $3^4=81$ index assignments, with
+$\varepsilon_{ijk}=\tfrac12(j-i)(k-i)(k-j)$ for $i,j,k\in\{0,1,2\}$.
+
+\section{How the program is tested against the theorems}
+For a line that is an expression, the line before and the line after are evaluated at random values of their
+symbols (several independent points, complex values excluded, with a tolerance that scales with the size of
+the terms) and must agree. Functions are replaced by fixed test functions, derivatives and integrals are
+computed numerically, and repeated indices are summed. For a line containing operators, every operator is
+replaced by a random $2\times2$ matrix and the two lines are multiplied out.
+
+For an equation $L=R$, write $D=L-R$ before the step and $D'$ after. The step must give $D'=\pm D$, or
+$D'=\pm D/s$ or $\pm D\,s$ where $s$ is the part that was dragged; these are exactly the moves ``take a
+term across'' and ``multiply or divide both sides by $s$''. Any other relation is reported as an error.
+
+The test runs with \code{npm test}; \code{node test/soundness.js --kinds} lists the kinds of step it reached.
+
+\section{What is not covered}\label{sec:limits}
+\begin{itemize}
+\item \textbf{The code itself is not verified.} The tree rewriting in \code{src/alg-rules.js} is tested as
+described, not proved. A proof would need the engine to be written in, or extracted from, a proof assistant.
+\item \textbf{The rules in the menu.} Besides drags, the pad offers about 120 named rules (series, limits,
+Fourier transforms, functional derivatives, curvature definitions, and so on). Their own test
+(\code{test/rules.js}) checks each one numerically where that is meaningful; they are not in the Lean file.
+Definitions (the Christoffel symbol, the Riemann tensor) and approximations (Stirling's formula, a truncated
+Taylor series) are not identities and cannot be checked this way.
+\item \textbf{Conditions.} A cancellation is valid only where the cancelled factor is not zero. The pad states
+the condition; it does not prove that it holds in the reader's problem.
+\item \textbf{Analysis.} The calculus theorems assume differentiability or integrability, which the pad does
+not track. Interchanging limits, sums and integrals is offered as a named rule with its hypothesis stated in
+words.
+\item \textbf{Index notation beyond the cases above.} The $\varepsilon$ contraction is proved in three
+dimensions. The metric gestures are proved as statements about an invertible matrix and its inverse; the
+numerical test uses a flat metric.
+\item \textbf{Lines written by hand.} A typed line is compared numerically with the previous one and marked
+as checked or not; that is evidence, not proof.
+\end{itemize}
+
+\section{Reproducing the proofs}
+With Lean installed (\url{https://lean-lang.org}), in the \code{proofs} directory:
+\begin{verbatim}
+lake exe cache get      # fetch the compiled Mathlib
+lake build              # checks every theorem in Gestures.lean
+\end{verbatim}
+\end{document}
