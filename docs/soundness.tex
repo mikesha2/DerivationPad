@@ -104,6 +104,54 @@ term across'' and ``multiply or divide both sides by $s$''. Any other relation i
 
 The test runs with \code{npm test}; \code{node test/soundness.js --kinds} lists the kinds of step it reached.
 
+\section{Parts worked out separately}
+A piece of a line can be opened as a derivation of its own (``Work on this part'') and its result put back
+into the line as one step. That step is an instance of \code{rewrite\_in\_context}: the part $p$ was turned
+into $p'$ by a chain of steps each of which keeps its value, so $p=p'$ under the union of the conditions of
+those steps, and the line $C(p)$ becomes $C(p')$. The pad carries that union of conditions onto the step in the
+parent derivation. The Parts tab shows, for every derivation in the family, a numerical comparison of its first
+and last lines; a part that contains a hand-written line that failed its check is marked, and so is the step
+that uses it.
+
+\section{Checking a whole derivation: the Lean export}
+The identities above concern single gestures. A finished derivation can also be checked as a whole: the Export
+tab writes it as a Lean~4 theorem (\code{src/alg-lean.js}). A chain of expressions $e_0,e_1,\dots,e_n$ becomes
+the statement $e_0=e_n$ with a \code{calc} proof, one line per step; a chain of equations becomes ``the first
+equation implies the last'', with one \code{have} per step. The hypotheses of the theorem are exactly what the
+derivation used: the declared signs, the definitions and known relations, a condition $x\neq 0$ for every factor
+that stands in a denominator, and $x\ge 0$ for every argument of a square root.
+
+{\small
+\begin{longtable}{@{}>{\raggedright}p{0.36\linewidth}>{\raggedright\arraybackslash}p{0.58\linewidth}@{}}
+\toprule In the pad & In the Lean statement\\\midrule
+\endhead
+Real symbols; a symbol depending on $t$ & real numbers; a function $\mathbb R\to\mathbb R$\\
+The imaginary unit, complex symbols & the derivation is stated over $\mathbb C$, real symbols are cast into it\\
+Operators and commutators & elements of an arbitrary ring $R$ that is an algebra over the numbers; products keep
+their order, $cA$ is a scalar multiple, $[A,B]$ is $AB-BA$\\
+A known commutator, e.g.\ $[x,p]=i\hbar$ & a hypothesis, used to reorder products\\
+A finite sum & a sum over an interval of the integers\\
+Derivatives, integrals with limits & \code{deriv}, interval integrals\\
+\bottomrule
+\end{longtable}}
+
+Each algebraic step is closed by a short fixed tactic script (ring normalisation, clearing denominators with the
+recorded conditions, $i^2=-1$, expansion of operator products). A step that changes the set of derivatives,
+integrals or sums in the line is a calculus or summation rule; it is left as \code{sorry} with the rule named,
+because it needs differentiability, integrability or index assumptions that the pad does not track. The export
+is therefore a statement with a proof attempt: only Lean decides. This has a useful consequence. The exporter
+itself does not have to be trusted: if it, or the engine, produced a wrong step, Lean rejects the file at that
+line.
+
+\code{test/lean.js} exports 31 derivations (fractions, equations, square roots, exponentials, known relations,
+complex numbers, operators with and without a commutation relation, a finite sum) and five deliberately wrong
+ones. With \code{LEAN\_PROJECT} set, each file is checked by Lean: Lean~4.37.1 with Mathlib~v4.37.1 accepts
+the 31 and rejects the five. Three of the 31 contain one \code{sorry} each (product rule, constant out of an
+integral, constant out of a sum).
+
+Not exported, and refused by name: index notation, matrices written out, limits, infinite sums, indefinite
+integrals, functional derivatives, and functions of operators (adjoint, inverse, exponential).
+
 \section{What is not covered}\label{sec:limits}
 \begin{itemize}
 \item \textbf{The code itself is not verified.} The tree rewriting in \code{src/alg-rules.js} is tested as

@@ -116,15 +116,25 @@ result numerically (3,015 drags, none wrong). Details and limits are in the soun
 The Export tab gives the derivation as LaTeX or as a theorem for Lean 4 with Mathlib
 (`ALG.toLean(pad)` in the engine, `src/alg-lean.js`). A chain of expressions becomes
 `theorem … : first = last` proved by a `calc` with one line per step; a chain of equations becomes
-`theorem … (h0 : first equation) : last equation` with one `have` per step. Symbols are real numbers,
-"positive" is a hypothesis, definitions are hypotheses, and every factor in a denominator gets a
+`theorem … (h0 : first equation) : last equation` with one `have` per step. "Positive" is a
+hypothesis, definitions and known relations are hypotheses, and every factor in a denominator gets a
 hypothesis that it is not zero.
 
+| In the pad | In Lean |
+| --- | --- |
+| real symbols | `(a b : ℝ)`; a symbol that depends on `t` is a function `ℝ → ℝ` |
+| `I`, or a symbol declared complex | the whole derivation is stated over `ℂ`; real symbols are cast into it |
+| operators, `[A, B]` | elements of a ring `R` with `[Algebra ℝ R]` (or `ℂ`); products keep their order, a number times an operator is `c • A`, and `[A, B]` is `A * B - B * A` |
+| a known commutator, such as `[x, p] = I*hbar` | a hypothesis, used to reorder products |
+| `sum(f, n, a, b)` | `∑ n ∈ Finset.Icc a b, f` with integer limits |
+| `diff`, `int` with limits | `deriv`, `∫ x in a..b, f` |
+
 The export is a statement with a proof attempt, and only Lean decides whether it holds. Steps that use
-a calculus rule are left as `sorry`, because they need differentiability or integrability assumptions
-the pad does not track. Index notation, operators, matrices, sums, limits and complex numbers are not
-exported yet and are refused by name. To have Lean check the test derivations (18 accepted, and two
-deliberately wrong ones that it must reject):
+a calculus or summation rule are left as `sorry`, because they need differentiability, integrability
+or index assumptions the pad does not track. Index notation, matrices written out, limits, infinite
+sums, indefinite integrals, functional derivatives and functions of operators (adjoint, inverse,
+exponential) are not exported yet and are refused by name. To have Lean check the test derivations
+(31 that it must accept, and five deliberately wrong ones that it must reject):
 
 ```
 LEAN_PROJECT=/path/to/a/lean/project/with/mathlib node test/lean.js
