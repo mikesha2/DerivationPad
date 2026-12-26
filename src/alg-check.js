@@ -10,7 +10,9 @@ const c=(r,i=0)=>[r,i],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[
  sin=a=>[Math.sin(a[0])*Math.cosh(a[1]),Math.cos(a[0])*Math.sinh(a[1])],cos=a=>[Math.cos(a[0])*Math.cosh(a[1]),-Math.sin(a[0])*Math.sinh(a[1])],
  sinh=a=>[Math.sinh(a[0])*Math.cos(a[1]),Math.cosh(a[0])*Math.sin(a[1])],cosh=a=>[Math.cosh(a[0])*Math.cos(a[1]),Math.sinh(a[0])*Math.sin(a[1])],
  re=f=>a=>a[1]===0?c(f(a[0])):c(NaN);
-const F={exp,log,ln:log,sin,cos,sinh,cosh,tan:a=>div(sin(a),cos(a)),tanh:a=>div(sinh(a),cosh(a)),
+/* gamma function (Lanczos), for factorials and binomial coefficients of real arguments */
+const gam=x=>{if(x<.5)return Math.PI/(Math.sin(Math.PI*x)*gam(1-x));x-=1;const g=7,p=[.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];let a=p[0];const t=x+g+.5;for(let i=1;i<g+2;i++)a+=p[i]/(x+i);return Math.sqrt(2*Math.PI)*Math.pow(t,x+.5)*Math.exp(-t)*a};
+const F={factorial:a=>c(gam(a[0]+1)),exp,log,ln:log,sin,cos,sinh,cosh,tan:a=>div(sin(a),cos(a)),tanh:a=>div(sinh(a),cosh(a)),
  sqrt:a=>pw(a,c(.5)),abs:a=>c(Math.hypot(a[0],a[1])),conj:a=>[a[0],-a[1]],dag:a=>[a[0],-a[1]],Re:a=>c(a[0]),Im:a=>c(a[1]),transpose:a=>a,tr:a=>a,
  atan:re(Math.atan),asin:re(x=>Math.abs(x)<=1?Math.asin(x):NaN),acos:re(x=>Math.abs(x)<=1?Math.acos(x):NaN),asinh:re(Math.asinh),acosh:re(x=>x>=1?Math.acosh(x):NaN),atanh:re(x=>Math.abs(x)<1?Math.atanh(x):NaN),
  step:re(x=>x>0?1:x<0?0:.5),sign:re(Math.sign)};
@@ -34,10 +36,10 @@ function quad(f,lo,hi){let run;const q=Math.PI/2;
  else if(Number.isFinite(lo)||Number.isFinite(hi)||lo===Infinity)return sc(quad(f,hi,lo),-1);else return bad;
  const a=run(1/16),b=run(1/32);if(!fin(a)||!fin(b))return bad;return Math.hypot(a[0]-b[0],a[1]-b[1])<=3e-7*(Math.hypot(b[0],b[1])+1e-12)?b:bad}
 /* free indices of a term */
-function free(e){if(e.t==='idx'){return e.ix.filter(i=>/^[a-z]$/i.test(i)&&e.ix.indexOf(i)===e.ix.lastIndexOf(i))}
+function free(e){if(e.t==='idx'){return e.ix.filter(i=>!/^\d+$/.test(i)&&e.ix.indexOf(i)===e.ix.lastIndexOf(i))}
  if(e.t==='add'){/* a free index must be carried by every term */let f=null;for(const x of e.a){const g=free(x);f=f?f.filter(i=>g.includes(i)):g}return f||[]}if(e.t==='num'||e.t==='sym')return[];
  const cnt={};for(const x of e.a||[])for(const i of new Set(free(x)))cnt[i]=(cnt[i]||0)+1;return Object.keys(cnt).filter(i=>cnt[i]===1)}
-function dummies(e){if(e.t==='idx')return[...new Set(e.ix.filter(i=>/^[a-z]$/i.test(i)&&e.ix.indexOf(i)!==e.ix.lastIndexOf(i)))];
+function dummies(e){if(e.t==='idx')return[...new Set(e.ix.filter(i=>!/^\d+$/.test(i)&&e.ix.indexOf(i)!==e.ix.lastIndexOf(i)))];
  if(e.t!=='mul'&&e.t!=='der'&&e.t!=='frac')return[];const cnt={};for(const x of e.a)for(const i of new Set(free(x)))cnt[i]=(cnt[i]||0)+1;return Object.keys(cnt).filter(i=>cnt[i]>1)}
 const ixv=(i,env)=>/^\d+$/.test(i)?+i:(i in env.$ix?env.$ix[i]:(env.$ix[i]=1+Math.floor(env.$r()*env.$dim)));
 const comp=(name,vals,env)=>{const k=name+'#'+vals.join(',');if(!(k in env.$c))env.$c[k]=c((.4+1.1*env.$r())*(env.$r()<.4?-1:1));return k in env.$ov?env.$ov[k]:env.$c[k]};
@@ -54,9 +56,10 @@ function val(e,env,C){
  case'frac':return div(val(e.a[0],env,C),val(e.a[1],env,C));
  case'pow':return pw(val(e.a[0],env,C),val(e.a[1],env,C));
  case'par':return val(e.a[0],env,C);
- case'idx':{const v=e.ix.map(i=>ixv(i,env));if(e.name==='delta'&&v.length===2)return c(v[0]===v[1]?1:0);
+ case'idx':{const v=e.ix.map(i=>ixv(i,env));if(e.name==='delta'&&v.length===2)return c(v[0]===v[1]?1:0);/* with upper and lower indices in play the check uses the flat model in which the metric is the identity */if((e.u||FLAT)&&(e.name==='g'||e.name==='eta')&&v.length===2)return c(v[0]===v[1]?1:0);
   if(e.name==='eps'){if(v.length===3&&env.$dim===3)return c((v[0]-v[1])*(v[1]-v[2])*(v[2]-v[0])/2);if(v.length===2&&env.$dim===2)return c(v[1]-v[0]);return bad}return comp(e.name,v,env)}
- case'fn':{const as=e.a.map(x=>val(x,env,C)),f=F[e.name]&&as.length===1?F[e.name]:e.user?(...z)=>standIn(e.name,z):null;if(!f)return bad;
+ case'fn':{if(e.name==='binom'&&e.a.length===2){const n=val(e.a[0],env,C),k=val(e.a[1],env,C);return c(gam(n[0]+1)/(gam(k[0]+1)*gam(n[0]-k[0]+1)))}
+  const as=e.a.map(x=>val(x,env,C)),f=F[e.name]&&as.length===1?F[e.name]:e.user?(...z)=>standIn(e.name,z):null;if(!f)return bad;
   if(!e.d)return f(...as);if(as.length!==1||e.d>3)return bad;let g=z=>f(z);for(let k=0;k<e.d;k++){const g0=g;g=z=>deriv(h=>g0(add(z,c(h))))}return g(as[0])}
  case'der':{const v=e.a[1],k=v.t==='sym'&&!(A.deps(C,v.name)||[]).length?null:v.t==='idx'?v.name+'#'+v.ix.map(i=>ixv(i,env)).join(','):v.t==='sym'?v.name:A.key(v);
   if(v.t!=='sym'&&v.t!=='idx'&&v.t!=='der'&&v.t!=='fn')return bad;const base=val(v,env,C);if(!fin(base))return bad;
@@ -75,7 +78,8 @@ function mkEnv(C,k,seed){let s=seed;const r=()=>{s=(s*16807+11)%2147483647;retur
   return f==='positive'?c(u()):f==='integer'?c(1+((k+hash(n))%4)):f==='complex'?c(u()*(r()<.5?-1:1),u()):f==='infinitesimal'?c(.01*u()):c(u()*(r()<.4?-1:1))}};return env}
 const shown=env=>Object.keys(env).filter(n=>n[0]!=='$'&&env[n]&&env[n][1]===0).slice(0,5).map(n=>n+' = '+env[n][0].toFixed(3)).join(', ');
 /* 'same' | 'differs' | 'unknown', with the point where it differs */
-A.spotCheck=function(p,q,C,tries=6){if(p.t==='eq'||q.t==='eq')return{v:'unknown'};let ok=0,skipped=0;const cx=x=>A.any(x,y=>(y.t==='sym'&&(y.name==='I'||A.fld(C,y.name)==='complex'))),realIn=!cx(p)&&!cx(q);const hard=x=>x.t==='der'||x.t==='int'||x.d,loose=A.any(p,hard)||A.any(q,hard)?3e-5:1e-7;
+let FLAT=false;const hasUp=x=>x.t==='idx'&&!!x.u;
+A.spotCheck=function(p,q,C,tries=6){FLAT=A.any(p,hasUp)||A.any(q,hasUp);if(p.t==='eq'||q.t==='eq')return{v:'unknown'};let ok=0,skipped=0;const cx=x=>A.any(x,y=>(y.t==='sym'&&(y.name==='I'||A.fld(C,y.name)==='complex'))),realIn=!cx(p)&&!cx(q);const hard=x=>x.t==='der'||x.t==='int'||x.d,loose=A.any(p,hard)||A.any(q,hard)?3e-5:1e-7;
  for(let k=0;k<tries*5&&ok<tries;k++){const seed=1+Math.floor(Math.random()*2e9),e1=mkEnv(C,k,seed),a=val(p,e1,C);const e2=mkEnv(C,k,seed);for(const n in e1)if(n[0]!=='$')e2[n]=e1[n];e2.$ix={...e1.$ix};e2.$c={...e1.$c};const b=val(q,e2,C);
   if(![...a,...b].every(Number.isFinite)){if(![...a,...b].some(Number.isNaN))continue;if(k<tries*5-1&&ok===0&&k<8)continue;return ok?{v:'same',n:ok}:{v:'unknown'}}
   /* symbols first met in q got fresh values that p never saw: evaluate p again in q's environment */

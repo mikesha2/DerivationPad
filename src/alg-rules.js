@@ -355,6 +355,56 @@ function norm(o,r,K,g){const list=Array.isArray(o)?o:[o],out=[];
    if(key(root)===key(K.root))return null;return{...base,n:y.n||base.n,cond:(y.cond||base.cond).filter((c,i,a)=>a.indexOf(c)===i),assume:y.assume||base.assume,res:root,local}};
   if(x.ask)out.push({...base,ask:x.ask,def:x.def||'',make:s=>{let v=s;if(!x.raw){v=A.parse(s,C)}C=K.C;return fin(x.make(v))}});else{const f=fin(x);if(f)out.push(f)}}
  return out}
+/* ---- distributions (generalized functions) ---- */
+rule('Distributions','A factor next to δ is sampled at its support','f(x)\\,\\delta(x-a)\\to f(a)\\,\\delta(x-a)',e=>{if(e.t!=='mul')return null;const fs=facs(e),i=fs.findIndex(f=>isFn(f,'dirac')&&!f.d);if(i<0)return null;const u=fs[i].a[0],xs=[...A.syms(u)].map(n=>S(n)).filter(x=>{const L=linear(u,x,C);return L&&(isNum(L,1)||isNum(L,-1))});
+ for(const x of xs){const L=linear(u,x,C),a=t_(mul(N(-L.n),subs(u,x,ZERO)));if(dep(a,x))continue;const rest=fs.filter((_,k)=>k!==i);if(!rest.some(f=>dep(f,x)&&!op(f)))continue;return s_(mul(...rest.map(f=>op(f)?f:t_(subs(f,x,a))),fs[i]))}return null});
+rule('Distributions','The Dirac delta is even','\\delta(-x)\\to\\delta(x)',e=>isFn(e,'dirac')&&!e.d&&negc(e.a[0])?fn('dirac',s_(neg(e.a[0]))):null);
+rule('Distributions','Derivative of the step function','\\tfrac{\\mathrm d}{\\mathrm dx}\\theta(x-a)\\to\\delta(x-a)',e=>{if(e.t!=='der'||!isFn(e.a[0],'step'))return null;const u=e.a[0].a[0],L=linear(u,e.a[1],C);return L?s_(mul(L,fn('dirac',u))):null});
+rule('Distributions','Delta of a function: one term per simple zero','\\delta(g(x))\\to\\sum_i\\frac{\\delta(x-x_i)}{|g\'(x_i)|},\\quad g(x)=x^2-a^2',e=>{if(!isFn(e,'dirac')||e.d)return null;const u=e.a[0];for(const n of A.syms(u)){const x=S(n),c=polyCoeffs(u,x,2);if(!c||isNum(c[2],0)||!isNum(c[1],0))continue;
+  /* g = c2 x^2 + c0 with zeros at ±r, r = sqrt(−c0/c2); |g'(±r)| = 2|c2| r */const r2=t_(neg(frac(c[0],c[2])));if(dep(r2,x))continue;const r=pow(r2,N(1,2));return{res:frac(add(fn('dirac',add(x,neg(r))),fn('dirac',add(x,r))),mul(TWO,fn('abs',c[2]),r)),cond:[T(r2)+'>0']}}return null});
+/* ---- combinatorics ---- */
+{const fac=x=>fn('factorial',x),bin=(n,k)=>fn('binom',n,k),small=x=>x.t==='num'&&x.d===1&&x.n>=0&&x.n<=20;
+ rule('Combinatorics','Evaluate the factorial or binomial coefficient','5!\\to120,\\quad\\binom{5}{2}\\to10',e=>{if(isFn(e,'factorial')&&small(e.a[0])){let r=1;for(let k=2;k<=e.a[0].n;k++)r*=k;return N(r)}
+  if(isFn(e,'binom')&&e.a.length===2&&small(e.a[0])&&small(e.a[1])&&e.a[1].n<=e.a[0].n){let r=1;for(let k=1;k<=e.a[1].n;k++)r=r*(e.a[0].n-k+1)/k;return N(Math.round(r))}return null});
+ rule('Combinatorics','Peel one factor off the factorial','n!\\to n\\,(n-1)!',e=>isFn(e,'factorial')&&!small(e.a[0])?{res:mul(e.a[0],fac(t_(add(e.a[0],N(-1))))),cond:[T(e.a[0])+'\\geq 1']}:null);
+ rule('Combinatorics','Binomial coefficient in factorials','\\binom{n}{k}\\to\\frac{n!}{k!\\,(n-k)!}',e=>isFn(e,'binom')&&e.a.length===2?frac(fac(e.a[0]),mul(fac(e.a[1]),fac(t_(add(e.a[0],neg(e.a[1])))))):null);
+ rule('Combinatorics','Symmetry of the binomial coefficient','\\binom{n}{k}\\to\\binom{n}{n-k}',e=>isFn(e,'binom')&&e.a.length===2?bin(e.a[0],t_(add(e.a[0],neg(e.a[1])))):null);
+ rule('Combinatorics','Pascal\'s rule','\\binom{n}{k}\\to\\binom{n-1}{k-1}+\\binom{n-1}{k}',e=>{if(!isFn(e,'binom')||e.a.length!==2)return null;const n1=t_(add(e.a[0],N(-1)));return add(bin(n1,t_(add(e.a[1],N(-1)))),bin(n1,e.a[1]))});
+ rule('Combinatorics','Stirling\'s formula','\\ln n!\\to n\\ln n-n,\\qquad n!\\to\\sqrt{2\\pi n}\\,\\left(\\tfrac ne\\right)^{n}',e=>{if(isFn(e,'log')&&isFn(e.a[0],'factorial')){const n=e.a[0].a[0];return{res:add(mul(n,fn('log',n)),neg(n)),cond:[T(n)+'\\gg 1']}}
+  if(isFn(e,'factorial')&&!small(e.a[0])){const n=e.a[0];return{res:mul(pow(mul(TWO,PI,n),N(1,2)),pow(n,n),fn('exp',neg(n))),cond:[T(n)+'\\gg 1']}}return null});
+ rule('Combinatorics','Binomial theorem','(a+b)^{n}\\to\\sum_{k=0}^{n}\\binom nk a^{k}b^{n-k}',(e,K)=>{if(e.t!=='pow'||e.a[0].t!=='add'||e.a[0].a.length!==2||e.a[1].t==='num')return null;const used=A.syms(K.root||e),kn=['k','j','m','l','r'].find(x=>!used.has(x));if(!kn)return null;const k=S(kn),[a,b]=e.a[0].a,n=e.a[1];
+  return{res:{t:'sum',a:[mul(bin(n,k),pow(a,k),pow(b,add(n,neg(k)))),k,ZERO,n]},cond:[T(n)+'\\in\\mathbb{N}']}});}
+/* ---- thermodynamics: derivatives at fixed variables ---- */
+{const H=(x,y,z)=>({t:'der',a:[x,y],p:1,h:[z]}),one=e=>e.t==='der'&&e.h&&e.h.length===1,nm=x=>x.t==='sym'?(x.name==='p'?'P':x.name):null;
+ /* from dU = T dS − P dV, dH = T dS + V dP, dF = −S dT − P dV, dG = −S dT + V dP */
+ const MAX=[['T','V','S',-1,'P','S','V'],['T','P','S',1,'V','S','P'],['S','V','T',1,'P','T','V'],['S','P','T',-1,'V','T','P']];
+ rule('Thermodynamics','Maxwell relation','\\left(\\frac{\\partial S}{\\partial V}\\right)_{T}\\to\\left(\\frac{\\partial P}{\\partial T}\\right)_{V}\\ \\ (\\mathrm dF=-S\\,\\mathrm dT-P\\,\\mathrm dV)',e=>{if(!one(e))return null;const[x,y]=e.a,z=e.h[0],k=[nm(x),nm(y),nm(z)],by={T:null,S:null,P:null,V:null};for(const q of[x,y,z])if(nm(q))by[nm(q)]=q;
+  const sym=n=>by[n]||S(n==='P'&&[x,y,z].some(q=>q.t==='sym'&&q.name==='p')?'p':n);
+  for(const[a,b,c,sg,d,f,g]of MAX){if(k[0]===a&&k[1]===b&&k[2]===c){const r=H(sym(d),sym(f),sym(g));return sg<0?neg(r):r}if(k[0]===d&&k[1]===f&&k[2]===g){const r=H(sym(a),sym(b),sym(c));return sg<0?neg(r):r}}return null});
+ rule('Thermodynamics','Reciprocal of a derivative at fixed variable','\\left(\\frac{\\partial x}{\\partial y}\\right)_{z}\\to\\left[\\left(\\frac{\\partial y}{\\partial x}\\right)_{z}\\right]^{-1}',e=>one(e)&&(e.a[0].t==='sym'||e.a[0].t==='idx')?{res:frac(ONE,H(e.a[1],e.a[0],e.h[0])),cond:[T(H(e.a[1],e.a[0],e.h[0]))+'\\neq 0']}:null);
+ rule('Thermodynamics','Cyclic (triple product) rule','\\left(\\frac{\\partial x}{\\partial y}\\right)_{z}\\to-\\left(\\frac{\\partial x}{\\partial z}\\right)_{y}\\left(\\frac{\\partial z}{\\partial y}\\right)_{x}',e=>one(e)&&(e.a[0].t==='sym'||e.a[0].t==='idx')?neg(mul(H(e.a[0],e.h[0],e.a[1]),H(e.h[0],e.a[1],e.a[0]))):null);
+ rule('Thermodynamics','Chain rule through another variable','\\left(\\frac{\\partial x}{\\partial y}\\right)_{z}\\to\\left(\\frac{\\partial x}{\\partial w}\\right)_{z}\\left(\\frac{\\partial w}{\\partial y}\\right)_{z}',e=>one(e)?{ask:'Intermediate variable w',def:'T',make:w=>w&&mul(H(e.a[0],w,e.h[0]),H(w,e.a[1],e.h[0]))}:null);}
+/* ---- curvature: the standard definitions, written out when the reader asks ---- */
+{const GRK='alpha beta gamma lambda sigma rho kappa tau mu nu'.split(' ');
+ const fresh=(K,e,n)=>{const used=new Set(indices(K.root||e)),ix=e.ix||[],greek=!ix.length||ix.some(i=>GRK.includes(i)),pool=greek?['lambda','sigma','rho','kappa','tau','alpha','beta','gamma','mu','nu']:['l','m','n','a','b','i','j','k'],o=[];for(const c of pool)if(!used.has(c)&&o.length<n)o.push(c);return o.length===n?o:null};
+ const T=(name,...spec)=>{const ix=spec.map(x=>x.replace(/^\^/,'')),u=spec.map(x=>x[0]==='^'?1:0);return u.some(Boolean)?{t:'idx',name,ix,u}:{t:'idx',name,ix}};
+ const Dn=(b,i)=>({t:'der',a:[b,X('x',i)],p:1});
+ const pat=(e,name,u)=>e.t==='idx'&&e.name===name&&e.ix.length===u.length&&u.every((v,k)=>!!(e.u&&e.u[k])===!!v)&&new Set(e.ix).size===e.ix.length;
+ const G=(a,b,c)=>T('Gamma','^'+a,b,c);
+ rule('Curvature','Christoffel symbol in terms of the metric','\\Gamma^{\\lambda}{}_{\\mu\\nu}\\to\\tfrac12 g^{\\lambda\\sigma}\\left(\\partial_{\\mu}g_{\\sigma\\nu}+\\partial_{\\nu}g_{\\sigma\\mu}-\\partial_{\\sigma}g_{\\mu\\nu}\\right)',(e,K)=>{if(!pat(e,'Gamma',[1,0,0]))return null;const f=fresh(K,e,1);if(!f)return null;const[l,m,n]=e.ix,[s]=f;
+  return mul(N(1,2),T('g','^'+l,'^'+s),add(Dn(T('g',s,n),m),Dn(T('g',s,m),n),neg(Dn(T('g',m,n),s))))});
+ rule('Curvature','Riemann tensor in terms of the Christoffel symbols','R^{\\rho}{}_{\\sigma\\mu\\nu}\\to\\partial_{\\mu}\\Gamma^{\\rho}{}_{\\nu\\sigma}-\\partial_{\\nu}\\Gamma^{\\rho}{}_{\\mu\\sigma}+\\Gamma^{\\rho}{}_{\\mu\\lambda}\\Gamma^{\\lambda}{}_{\\nu\\sigma}-\\Gamma^{\\rho}{}_{\\nu\\lambda}\\Gamma^{\\lambda}{}_{\\mu\\sigma}',(e,K)=>{if(!pat(e,'R',[1,0,0,0]))return null;const f=fresh(K,e,1);if(!f)return null;const[r,sg,m,n]=e.ix,[l]=f;
+  return add(Dn(G(r,n,sg),m),neg(Dn(G(r,m,sg),n)),mul(G(r,m,l),G(l,n,sg)),neg(mul(G(r,n,l),G(l,m,sg))))});
+ rule('Curvature','Lower the first index of the Riemann tensor','R_{\\rho\\sigma\\mu\\nu}\\to g_{\\rho\\lambda}R^{\\lambda}{}_{\\sigma\\mu\\nu}',(e,K)=>{if(!pat(e,'R',[0,0,0,0]))return null;const f=fresh(K,e,1);if(!f)return null;const[r,sg,m,n]=e.ix;return mul(T('g',r,f[0]),T('R','^'+f[0],sg,m,n))});
+ rule('Curvature','Ricci tensor as a contraction of the Riemann tensor','R_{\\mu\\nu}\\to R^{\\lambda}{}_{\\mu\\lambda\\nu}',(e,K)=>{if(!pat(e,'R',[0,0]))return null;const f=fresh(K,e,1);if(!f)return null;const[m,n]=e.ix;return T('R','^'+f[0],m,f[0],n)});
+ /* the scalar R is read as the curvature scalar only in a line that already has curvature or the metric in it */
+ rule('Curvature','Ricci scalar as the trace of the Ricci tensor','R\\to g^{\\mu\\nu}R_{\\mu\\nu}',(e,K)=>{if(e.t!=='sym'||e.name!=='R')return null;if(fld(C,'R')!=='tensor'&&!A.any(K.root,x=>x.t==='idx'&&(x.name==='g'||x.name==='R'||x.name==='Gamma'||x.name==='G'||x.name==='C')))return null;const f=fresh(K,e,2);if(!f)return null;return mul(T('g','^'+f[0],'^'+f[1]),T('R',f[0],f[1]))});
+ rule('Curvature','Einstein tensor','G_{\\mu\\nu}\\to R_{\\mu\\nu}-\\tfrac12 g_{\\mu\\nu}R',e=>{if(!pat(e,'G',[0,0]))return null;const[m,n]=e.ix;return add(T('R',m,n),neg(mul(N(1,2),T('g',m,n),S('R'))))});
+ rule('Curvature','Weyl tensor: the Riemann tensor with its traces removed','C_{\\rho\\sigma\\mu\\nu}\\to R_{\\rho\\sigma\\mu\\nu}-\\tfrac{1}{n-2}\\left(g_{\\rho\\mu}R_{\\sigma\\nu}-g_{\\rho\\nu}R_{\\sigma\\mu}-g_{\\sigma\\mu}R_{\\rho\\nu}+g_{\\sigma\\nu}R_{\\rho\\mu}\\right)+\\tfrac{R}{(n-1)(n-2)}\\left(g_{\\rho\\mu}g_{\\sigma\\nu}-g_{\\rho\\nu}g_{\\sigma\\mu}\\right)',e=>{if(!pat(e,'C',[0,0,0,0]))return null;const n=C.dim||4;if(n<3)return null;const[r,s,m,v]=e.ix,g=(a,b)=>T('g',a,b),Rc=(a,b)=>T('R',a,b);
+  return add(T('R',r,s,m,v),neg(mul(N(1,n-2),add(mul(g(r,m),Rc(s,v)),neg(mul(g(r,v),Rc(s,m))),neg(mul(g(s,m),Rc(r,v))),mul(g(s,v),Rc(r,m))))),mul(N(1,(n-1)*(n-2)),S('R'),add(mul(g(r,m),g(s,v)),neg(mul(g(r,v),g(s,m))))))});
+ rule('Curvature','Swap the symmetric indices','g_{\\mu\\nu}=g_{\\nu\\mu},\\ R_{\\mu\\nu}=R_{\\nu\\mu},\\ \\Gamma^{\\lambda}{}_{\\mu\\nu}=\\Gamma^{\\lambda}{}_{\\nu\\mu}',e=>{if(e.t!=='idx')return null;const sw=(a,b)=>{const ix=e.ix.slice();[ix[a],ix[b]]=[ix[b],ix[a]];return{...e,ix}};
+  if((e.name==='g'||e.name==='eta'||e.name==='R'||e.name==='G')&&e.ix.length===2&&!!(e.u&&e.u[0])===!!(e.u&&e.u[1]))return sw(0,1);if(pat(e,'Gamma',[1,0,0]))return sw(1,2);return null});
+ rule('Curvature','Antisymmetry of the Riemann tensor in its last two indices','R^{\\rho}{}_{\\sigma\\mu\\nu}=-R^{\\rho}{}_{\\sigma\\nu\\mu}',e=>{if(!(pat(e,'R',[1,0,0,0])||pat(e,'R',[0,0,0,0])))return null;const ix=e.ix.slice();[ix[2],ix[3]]=[ix[3],ix[2]];return neg({...e,ix})});}
 A.options=function(root,path,K){C=K.C;const e=get(root,path),parent=path.length?get(root,path.slice(0,-1)):null,KK={...K,root,path,parent,i:path[path.length-1]},out=[];
  for(const r of R){let o;try{o=r.line?r.f(root,KK):r.f(e,KK)}catch(err){o=null}if(o)out.push(...norm(o,r,KK,r.g))}
  for(const q of K.eqs||[]){if(q.e.t!=='eq')continue;const[l,rr]=q.e.a;for(const[f,t,nm]of[[l,rr,'Substitute '+q.label],[rr,l,'Use '+q.label+' in reverse']]){if(f.t==='num')continue;const r2=replaceCk(e,f,t);if(r2)out.push(...norm({n:nm,res:r2},{n:nm},KK,'Definitions and earlier results'))}}
@@ -385,6 +435,12 @@ A.drag=function(root,sp,dp,side,K){C=K.C;const out=[],s=get(root,sp),d=get(root,
    if((s.t==='int'||s.t==='sum')&&o.t===s.t&&key({...s,a:s.a.slice(1)})===key({...o,a:o.a.slice(1)}))push('Combine under one '+(s.t==='int'?'integral':'sum'),put(root,pp,rm({...s,a:[i<j?add(s.a[0],o.a[0]):add(o.a[0],s.a[0]),...s.a.slice(1)]})));
    if(dp.length===cp+1){a.splice(i,1);a.splice(j,0,s);push('Reorder the terms (addition is commutative)',put(root,pp,{t:'add',a}))}}
   else{const adj=Math.abs(i-j)===1,between=P.a.slice(Math.min(i,j)+1,Math.max(i,j)),free=between.every(x=>commute(s,x,C));
+   /* index notation: a delta dropped on (anything inside) a factor sharing an index, one epsilon on another, the metric on an
+      index in the opposite position: the drop means contraction, and nothing else */
+   {const dl=[s,o].find(x=>x.t==='idx'&&x.name==='delta'),ot=dl===s?o:s;
+    if(dl&&dl.ix.some(q=>indices(ot).includes(q))){const r=contract1(mul(dl,ot),C);if(r){push('Contract the Kronecker delta',put(root,pp,rm(r)));if(out.length)return out}}
+    if(s.t==='idx'&&o.t==='idx'&&s.name==='eps'&&o.name==='eps'){push('ε–ε contraction',put(root,pp,rm(i<j?epsEps(s,o,C):epsEps(o,s,C))));if(out.length)return out}
+    for(const[g,x]of[[s,o],[o,s]]){const r=A.isMetric(g)&&A.metric1(g,x,C);if(r){push(A.isMetric(x)?'Contract the metric with its inverse':'Raise or lower the index with the metric',put(root,pp,rm(r)));if(out.length)return out}}}
    if(dp.length===cp+1){
     if(key(be(s)[0])===key(be(o)[0])&&free&&(commute(s,o,C)))push('Combine powers of the same base',put(root,pp,rm(t_(mul(s,o)))));
     if(s.t==='mat'&&o.t==='mat'&&adj&&A.matMul){const r=A.matMul(i<j?s:o,i<j?o:s,C);if(r)push('Multiply the matrices',put(root,pp,rm(r)))}

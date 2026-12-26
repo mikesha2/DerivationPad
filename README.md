@@ -40,8 +40,9 @@ The demo includes four small original problems (`src/problems/`) to show problem
 | File | Contents |
 |---|---|
 | `src/alg-core.js` | Expression trees, the typing syntax, the LaTeX printer, and the arithmetic done without comment |
-| `src/alg-rules.js` | About a hundred rules (arranging, factoring, fractions, powers, calculus, series, limits, index notation, commutators, Fourier transforms, functional derivatives) and what each drag means |
+| `src/alg-rules.js` | About 120 rules (arranging, factoring, fractions, powers, calculus, series, limits, index notation with upper and lower indices, curvature tensors, distributions, combinatorics, thermodynamic derivatives, commutators, Fourier transforms, functional derivatives) and what each drag means |
 | `src/alg-matrix.js` | Exact matrix algebra: products, determinants, inverses, A = UΛU† for self-adjoint matrices, the Jordan form otherwise |
+| `src/alg-latex.js` | Reads LaTeX input (`\frac`, `\sqrt`, indices, derivatives, integrals, sums, limits, accents) into the typing syntax |
 | `src/alg-check.js` | Numerical checking only (never used to derive): evaluates two expressions at random points, including derivatives, integrals, sums and repeated indices |
 | `src/derive.js`, `src/derive.css` | The interface |
 | `bin/verify-problem.js` | Checks a problem file (see `PROBLEMS.md`) |
@@ -54,7 +55,7 @@ The demo includes four small original problems (`src/problems/`) to show problem
 <div id="pad"></div>
 <script src="vendor/katex.min.js"></script>
 <script src="src/alg-core.js"></script><script src="src/alg-rules.js"></script>
-<script src="src/alg-matrix.js"></script><script src="src/alg-check.js"></script>
+<script src="src/alg-matrix.js"></script><script src="src/alg-check.js"></script><script src="src/alg-latex.js"></script>
 <script src="src/derive.js"></script>
 <script>
   const pad = DerivePad.mount(document.getElementById('pad'));
@@ -79,9 +80,10 @@ ALG.tex(e, C, true);                                    // LaTeX
 ALG.spotCheck(e, ALG.parse('(b + c)/d', C), C);         // {v: 'same', n: 6}
 ```
 
-Typing syntax: `a*b`, `a/b`, `a^2`, `sqrt(x)`, `diff(f, x)`, `pdiff(f, x)`, `int(f, x, a, b)`,
+Expressions may be typed in the pad's plain syntax or in LaTeX. Plain syntax: `a*b`, `a/b`, `a^2`, `sqrt(x)`, `diff(f, x)`, `pdiff(f, x)`, `int(f, x, a, b)`,
 `sum(f, n, 1, N)`, `lim(f, x, a)`, `fdiff(F, f)`, `[A, B]`, `delta_{ij}`, `eps_{ijk}`,
-Greek letters by name. "How to type things" in the pad lists the rest.
+Greek letters by name, upper and lower indices `A_{^mu nu}`, accents `hat(x)`, `n!`, `binom(n, k)`,
+`pdiff(S, V, T)` for a derivative at fixed T. "How to type things" in the pad lists the rest.
 
 ## Problem sets
 

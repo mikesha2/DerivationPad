@@ -3,7 +3,7 @@
    node tools/verify_problem.js FILE.json          verify; writes FILE.ok when every problem passes
    node tools/verify_problem.js --try 'EXPR' ['{"U":{"field":"function"}}']   show how the pad reads an expression */
 const fs=require('fs'),path=require('path'),crypto=require('crypto');const D=path.join(__dirname,'../src/');
-for(const f of ['core','rules','matrix','check'])require(D+'alg-'+f+'.js');const katex=require(path.join(__dirname,'../vendor/katex.min.js'));const A=globalThis.ALG;
+for(const f of ['core','rules','matrix','check','latex'])require(D+'alg-'+f+'.js');const katex=require(path.join(__dirname,'../vendor/katex.min.js'));const A=globalThis.ALG;
 const WORDS=new Set('sin cos tan exp log ln sqrt sinh cosh tanh abs atan asin acos dirac step det tr inv transpose dag conj O d Re Im eye diff pdiff int sum lim fdiff FT IFT comm D delta eps oo pi I e'.split(' ').concat(A.GREEK));
 const FIELDS=new Set('real positive integer complex constant infinitesimal function operator hermitian unitary matrix diagonal'.split(' '));
 function words(src){const bad=[];for(const m of src.replace(/_\{[^}]*\}/g,' ').matchAll(/[A-Za-z]{2,}/g)){const w=m[0];if(WORDS.has(w))continue;/* a run of letters made of known words is fine, e.g. "omega" inside; otherwise it is read as a product of single letters */bad.push(w)}return[...new Set(bad)]}
