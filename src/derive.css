@@ -116,3 +116,6 @@ button.dv-opt:hover{border-color:var(--da)}.dv-on{font-size:13.5px;font-weight:6
 .dv-tabs{scrollbar-width:none}.dv-tabs::-webkit-scrollbar{display:none}
 .dv-active .katex,.dv-def,.dv-chip,.dv-grip{-webkit-touch-callout:none}
 @media(pointer:coarse){.dv-widen,.dv-multi,.dv-clear,.dv-iso,.dv-chip,.dv-tabs button,.dv-hb button,.dv-foldb,.dv-del{min-height:40px}.dv-chip{min-width:46px}.dv input[type=checkbox],.dv-drawer input[type=checkbox]{width:22px;height:22px}}
+
+/* one scroller per line: the line itself, never the equation inside it (a host page may make displayed equations scroll) */
+.dv .dv-math .katex-display{overflow:visible!important}

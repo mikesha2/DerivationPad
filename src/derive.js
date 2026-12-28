@@ -299,6 +299,8 @@ $('.dv-undo').disabled=n<=keep();$('.dv-undo').title=n&&n<=keep()?'The starting 
   paint();if(!d.over||!r)return;const dp=P(d.over.dataset.p);
   try{const o=dropOpts(d,dp,e.clientX);if(d.src.kind==='eq'&&!o.length)return toast('That relation does not occur in the term you dropped it on.',true);choose(o,d.src.kind==='term'?'That drop could mean':d.src.kind==='op'?'Apply the operation':'Substitute')}catch(x){toast(x.message,true)}};
  host.addEventListener('pointerleave',()=>{if(hov){hov=null;paint()}});addEventListener('resize',()=>{boxes.clear();linkMap();paint()});
+ /* the boxes are measured against the line; anything inside it that scrolls moves the glyphs away from them */
+ host.addEventListener('scroll',()=>{boxes.clear();paint()},{capture:true,passive:true});
  /* the formula can move after it is drawn (a symbol font arriving, the line reflowing): measure again when it does */
  const remeasure=()=>{boxes.clear();paint()};if(document.fonts){document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',remeasure);document.fonts.ready&&document.fonts.ready.then(remeasure)}
  const ro=typeof ResizeObserver==='function'?new ResizeObserver(remeasure):null;
